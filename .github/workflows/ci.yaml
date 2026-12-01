@@ -80,11 +80,26 @@ jobs:
         timeout-minutes: 10
 
       - name: Wait for network to be ready
-        run: sleep 120
-        timeout-minutes: 3
+        run: |
+          for i in $(seq 1 60); do
+            node_status=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q node)" 2>/dev/null || echo starting)
+            indexer_status=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q indexer)" 2>/dev/null || echo starting)
+            echo "attempt $i: node=$node_status indexer=$indexer_status"
+            if [ "$node_status" = "healthy" ] && [ "$indexer_status" = "healthy" ]; then
+              echo "network ready"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "network did not become healthy in time"
+          docker compose ps -a
+          exit 1
+        timeout-minutes: 6
 
       - name: Wait for DUST to accrue
         run: yarn wait:dust
+        env:
+          WAIT_FOR_DUST_TIMEOUT_MS: '300000'
 
       - name: Run tests against local network
         run: yarn test:local
