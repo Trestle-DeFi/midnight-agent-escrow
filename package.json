@@ -46,7 +46,8 @@
     "vitest": "^4.1.11"
   },
   "resolutions": {
-    "@midnight-ntwrk/wallet-sdk": "1.2.0"
+    "@midnight-ntwrk/wallet-sdk": "1.2.0",
+    "cross-spawn": "^7.1.0"
   },
   "packageManager": "yarn@1.22.22"
 }
