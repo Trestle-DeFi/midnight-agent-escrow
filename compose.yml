@@ -42,11 +42,11 @@ services:
     ports:
       - '127.0.0.1:9944:9944'
     healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://localhost:9944/health']
-      interval: 2s
-      timeout: 5s
-      retries: 20
-      start_period: 5s
+      test: ["CMD-SHELL", "curl -f -s http://localhost:9944/health || exit 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 30s
     environment:
       CFG_PRESET: 'dev'
       SIDECHAIN_BLOCK_BENEFICIARY: '04bcf7ad3be7a5c790460be82a713af570f22e0f801f6659ab8e84a52be6969e'

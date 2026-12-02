@@ -79,6 +79,21 @@ jobs:
         run: docker compose up -d
         timeout-minutes: 10
 
+      - name: Wait for Midnight node to be healthy
+        run: |
+          for i in $(seq 1 120); do
+            if curl -f -s http://127.0.0.1:9944/health >/dev/null 2>&1; then
+              echo "Midnight node is healthy (attempt $i)"
+              exit 0
+            fi
+            echo "waiting for node... attempt $i"
+            sleep 5
+          done
+          echo "Midnight node did not become healthy in time"
+          docker compose logs node
+          exit 1
+        timeout-minutes: 12
+
       - name: Wait for network to be ready
         run: |
           for i in $(seq 1 180); do
