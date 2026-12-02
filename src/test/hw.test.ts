@@ -131,10 +131,12 @@ describe(`Hello World Contract (${network})`, () => {
       );
       logger.info(`Wallet NIGHT balance on '${network}': ${nightBalance}`);
     } else {
-      // Local network: wait for at least 1 spendable DUST coin to be available.
+      // Local network: wait for at least 3 spendable DUST coins to be available.
       // On a fresh devnet, syncWallet completes but wallet has 0 DUST coins.
+      // Deployment needs enough DUST for transaction fees.
       const dustTimeoutMs = Number(process.env['WAIT_FOR_DUST_TIMEOUT_MS'] ?? 300_000);
-      logger.info(`Waiting for DUST coins on local network (timeout ${dustTimeoutMs}ms)...`);
+      const minCoins = Number(process.env['WAIT_FOR_DUST_MIN_COINS'] ?? 3);
+      logger.info(`Waiting for ≥${minCoins} DUST coins on local network (timeout ${dustTimeoutMs}ms)...`);
       await firstValueFrom(
         wallet.wallet.state().pipe(
           tap((s) =>
@@ -142,7 +144,7 @@ describe(`Hello World Contract (${network})`, () => {
               `dust: ${s.dust.availableCoins.length} coin(s), balance ${s.dust.balance(new Date())} STAR`,
             ),
           ),
-          filter((s) => s.dust.availableCoins.length >= 1),
+          filter((s) => s.dust.availableCoins.length >= minCoins),
           take(1),
           timeout({
             each: dustTimeoutMs,
