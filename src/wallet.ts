@@ -83,8 +83,8 @@ export class MidnightWalletProvider implements MidnightProvider, WalletProvider 
   ): Promise<MidnightWalletProvider> {
     const dustOptions: DustWalletOptions = {
       ledgerParams: LedgerParameters.initialParameters(),
-      additionalFeeOverhead: 10_000_000_000_000_000_000n, // 0.01 STAR
-      feeBlocksMargin: 10,
+      additionalFeeOverhead: 100_000_000_000_000_000_000n, // 0.1 STAR
+      feeBlocksMargin: 20,
     };
 
     const base = FluentWalletBuilder.forEnvironment(env)
