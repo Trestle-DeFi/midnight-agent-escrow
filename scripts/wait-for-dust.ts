@@ -25,9 +25,10 @@ import { firstValueFrom, throwError } from 'rxjs';
 import { filter, take, tap, timeout } from 'rxjs/operators';
 import { getConfig } from '../src/config.js';
 import { MidnightWalletProvider, syncWallet } from '../src/wallet.js';
+import { TEST_MNEMONIC } from '@midnight-ntwrk/testkit-js';
 
 // Must match src/test/hw.test.ts.
-const ALICE_SEED = '0000000000000000000000000000000000000000000000000000000000000001';
+const ALICE_MNEMONIC = TEST_MNEMONIC;
 
 const logger = pino({
   level: process.env['LOG_LEVEL'] ?? 'info',
@@ -53,8 +54,8 @@ const envConfig: EnvironmentConfiguration = { walletNetworkId: config.networkId,
 logger.info(`Waiting for Alice to have ≥${minCoins} DUST coin(s) (timeout ${timeoutMs}ms)`);
 
 const wallet = await MidnightWalletProvider.build(logger, envConfig, {
-  kind: 'seed',
-  value: ALICE_SEED,
+  kind: 'mnemonic',
+  value: ALICE_MNEMONIC,
 });
 await wallet.start();
 try {

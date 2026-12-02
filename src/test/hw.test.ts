@@ -10,6 +10,7 @@ import type { ContractAddress } from '@midnight-ntwrk/midnight-js-protocol/compa
 import {
   type EnvironmentConfiguration,
   waitForFunds,
+  TEST_MNEMONIC,
 } from '@midnight-ntwrk/testkit-js';
 import pino from 'pino';
 import { firstValueFrom, throwError } from 'rxjs';
@@ -54,7 +55,7 @@ const logger = pino({
 const network = process.env['MIDNIGHT_NETWORK'] ?? 'local';
 
 function resolveSecret(net: string): WalletSecret {
-  if (net === 'local') return { kind: 'seed', value: ALICE_LOCAL_SEED };
+  if (net === 'local') return { kind: 'mnemonic', value: TEST_MNEMONIC };
 
   const upper = net.toUpperCase();
   const mnemonicEnv = `MIDNIGHT_${upper}_MNEMONIC`;
