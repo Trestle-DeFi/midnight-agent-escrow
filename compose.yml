@@ -27,12 +27,26 @@ services:
       APP__INFRA__SECRET: '303132333435363738393031323334353637383930313233343536373839303132'
       APP__INFRA__SPO_NODE__URL: 'ws://node:9944'
       APP__INFRA__SPO_NODE__BLOCKFROST_ID: 'e2e-test-dummy-id'
+    command: >
+      sh -c "
+        echo 'Waiting for node to produce blocks...' &&
+        for i in $(seq 1 60); do
+          height=$$(curl -s -X POST -H 'Content-Type: application/json' -d '{\"jsonrpc\":\"2.0\",\"method\":\"chain_getHeader\",\"params\":[],\"id\":1}' http://node:9944 | jq -r '.result.number // 0') 2>/dev/null || height=0;
+          if [ $$height -ge 5 ]; then
+            echo \"Node at height $$height, starting indexer\";
+            break;
+          fi;
+          echo \"Node at height $$height, waiting... (attempt $$i/60)\";
+          sleep 5;
+        done &&
+        exec entrypoint.sh
+      "
     healthcheck:
       test: ["CMD-SHELL", "curl -f -X POST -H 'Content-Type: application/json' -d '{\"query\":\"{__typename}\"}' http://localhost:8088/api/v4/graphql || exit 1"]
       interval: 10s
       timeout: 15s
       retries: 60
-      start_period: 120s
+      start_period: 180s
     depends_on:
       node:
         condition: service_healthy
