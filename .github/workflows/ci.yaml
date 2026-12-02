@@ -81,7 +81,7 @@ jobs:
 
       - name: Wait for network to be ready
         run: |
-          for i in $(seq 1 90); do
+          for i in $(seq 1 180); do
             node_status=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q node)" 2>/dev/null || echo starting)
             indexer_status=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q indexer)" 2>/dev/null || echo starting)
             echo "attempt $i: node=$node_status indexer=$indexer_status"
@@ -89,13 +89,23 @@ jobs:
               echo "network ready"
               exit 0
             fi
+            # Also try direct curl to indexer GraphQL as fallback
+            if curl -f -s -X POST -H 'Content-Type: application/json' -d '{"query":"{__typename}"}' http://127.0.0.1:8088/api/v4/graphql >/dev/null 2>&1; then
+              echo "indexer GraphQL responding directly"
+              # Check node health directly too
+              if curl -f -s http://127.0.0.1:9944/health >/dev/null 2>&1; then
+                echo "node health responding directly"
+                echo "network ready (direct check)"
+                exit 0
+              fi
+            fi
             sleep 5
           done
           echo "network did not become healthy in time"
           docker compose ps -a
           docker compose logs indexer
           exit 1
-        timeout-minutes: 10
+        timeout-minutes: 20
 
       - name: Wait for DUST to accrue
         run: yarn wait:dust

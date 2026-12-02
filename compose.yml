@@ -30,9 +30,9 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "curl -f -X POST -H 'Content-Type: application/json' -d '{\"query\":\"{__typename}\"}' http://localhost:8088/api/v4/graphql || exit 1"]
       interval: 10s
-      timeout: 10s
-      retries: 30
-      start_period: 60s
+      timeout: 15s
+      retries: 60
+      start_period: 120s
     depends_on:
       node:
         condition: service_healthy
