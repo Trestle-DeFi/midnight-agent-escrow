@@ -28,11 +28,11 @@ services:
       APP__INFRA__SPO_NODE__URL: 'ws://node:9944'
       APP__INFRA__SPO_NODE__BLOCKFROST_ID: 'e2e-test-dummy-id'
     healthcheck:
-      test: ['CMD-SHELL', 'cat /var/run/indexer-standalone/running']
+      test: ['CMD-SHELL', 'curl -f http://localhost:8088/health || exit 1']
       interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
     depends_on:
       node:
         condition: service_healthy
