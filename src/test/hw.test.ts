@@ -142,7 +142,7 @@ describe(`Hello World Contract (${network})`, () => {
         wallet.wallet.state().pipe(
           tap((s) =>
             logger.info(
-              `dust: ${s.dust.availableCoins.length} coin(s), balance ${s.dust.balance(new Date())} STAR, shielded: ${s.shielded.balance(new Date())} STAR`,
+              `dust: ${s.dust.availableCoins.length} coin(s), shielded: ${s.shielded.balance?.(new Date()) ?? 'N/A'} STAR`,
             ),
           ),
           filter((s) => s.dust.availableCoins.length >= minCoins),
