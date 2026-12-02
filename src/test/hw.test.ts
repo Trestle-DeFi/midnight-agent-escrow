@@ -12,6 +12,8 @@ import {
   waitForFunds,
 } from '@midnight-ntwrk/testkit-js';
 import pino from 'pino';
+import { firstValueFrom, throwError } from 'rxjs';
+import { filter, take, tap, timeout } from 'rxjs/operators';
 
 import { getConfig } from '../config.js';
 import {
@@ -128,6 +130,28 @@ describe(`Hello World Contract (${network})`, () => {
         wallet.unshieldedKeystore,
       );
       logger.info(`Wallet NIGHT balance on '${network}': ${nightBalance}`);
+    } else {
+      // Local network: wait for at least 1 spendable DUST coin to be available.
+      // On a fresh devnet, syncWallet completes but wallet has 0 DUST coins.
+      const dustTimeoutMs = Number(process.env['WAIT_FOR_DUST_TIMEOUT_MS'] ?? 300_000);
+      logger.info(`Waiting for DUST coins on local network (timeout ${dustTimeoutMs}ms)...`);
+      await firstValueFrom(
+        wallet.wallet.state().pipe(
+          tap((s) =>
+            logger.info(
+              `dust: ${s.dust.availableCoins.length} coin(s), balance ${s.dust.balance(new Date())} STAR`,
+            ),
+          ),
+          filter((s) => s.dust.availableCoins.length >= 1),
+          take(1),
+          timeout({
+            each: dustTimeoutMs,
+            with: () =>
+              throwError(() => new Error(`No spendable DUST coin within ${dustTimeoutMs}ms`)),
+          }),
+        ),
+      );
+      logger.info('DUST ready for local network');
     }
 
     providers = buildProviders(wallet, zkConfigPath, config);
