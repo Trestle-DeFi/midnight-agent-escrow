@@ -45,7 +45,7 @@ function envInt(name: string, fallback: number): number {
   return n;
 }
 
-const minCoins = envInt('WAIT_FOR_DUST_MIN_COINS', 5);
+const minCoins = envInt('WAIT_FOR_DUST_MIN_COINS', 10);
 const timeoutMs = envInt('WAIT_FOR_DUST_TIMEOUT_MS', 180_000);
 const config = getConfig();
 setNetworkId(config.networkId);

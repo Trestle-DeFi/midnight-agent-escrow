@@ -132,11 +132,11 @@ describe(`Hello World Contract (${network})`, () => {
       );
       logger.info(`Wallet NIGHT balance on '${network}': ${nightBalance}`);
     } else {
-      // Local network: wait for at least 5 spendable DUST coins to be available.
+      // Local network: wait for at least 10 spendable DUST coins to be available.
       // On a fresh devnet, syncWallet completes but wallet has 0 DUST coins.
       // Deployment needs enough DUST for transaction fees.
       const dustTimeoutMs = Number(process.env['WAIT_FOR_DUST_TIMEOUT_MS'] ?? 300_000);
-      const minCoins = Number(process.env['WAIT_FOR_DUST_MIN_COINS'] ?? 5);
+      const minCoins = Number(process.env['WAIT_FOR_DUST_MIN_COINS'] ?? 10);
       logger.info(`Waiting for ≥${minCoins} DUST coins on local network (timeout ${dustTimeoutMs}ms)...`);
       await firstValueFrom(
         wallet.wallet.state().pipe(
@@ -155,6 +155,32 @@ describe(`Hello World Contract (${network})`, () => {
         ),
       );
       logger.info('DUST ready for local network');
+
+      // Wait for node to produce enough blocks for coins to mature
+      const nodeHeightTimeoutMs = Number(process.env['WAIT_FOR_NODE_HEIGHT_TIMEOUT_MS'] ?? 120_000);
+      const minHeight = Number(process.env['WAIT_FOR_NODE_MIN_HEIGHT'] ?? 10);
+      logger.info(`Waiting for node height ≥${minHeight} (timeout ${nodeHeightTimeoutMs}ms)...`);
+      const startTime = Date.now();
+      while (Date.now() - startTime < nodeHeightTimeoutMs) {
+        try {
+          const res = await fetch(config.node, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', method: 'chain_getHeader', params: [], id: 1 }),
+          });
+          const data = await res.json();
+          const height = data.result?.number ?? 0;
+          logger.info(`Node height: ${height}`);
+          if (height >= minHeight) {
+            logger.info(`Node reached height ${height} ≥ ${minHeight}`);
+            break;
+          }
+        } catch (e) {
+          logger.debug(`Height check failed: ${e}`);
+        }
+        await new Promise(r => setTimeout(r, 2000));
+      }
+      logger.info('Node height ready');
     }
 
     providers = buildProviders(wallet, zkConfigPath, config);
